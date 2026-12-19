@@ -15,6 +15,7 @@
 | **Run it** | `docker compose up --build`, then open <http://localhost:5173>. Demo data loads automatically |
 | **Demo video** (about 2 min, captioned) | [docs/demo/agentsentinel-demo.webm](docs/demo/agentsentinel-demo.webm) |
 | **Architecture & SOC operating model (PDF)** | [docs/AgentSentinel-architecture-and-operating-model.pdf](docs/AgentSentinel-architecture-and-operating-model.pdf) |
+| **Part 2: security strategy** (threats, architecture, buy vs. build, SOC model) | [docs/coding-agent-security-strategy.md](docs/coding-agent-security-strategy.md) |
 | **MITRE mapping**, verified against ATT&CK v20 and ATLAS 5.6.0 | [docs/threat-mapping.md](docs/threat-mapping.md) |
 | **Design source** | [Design system notes](docs/dashboard-design-system.md) and the screenshots below. The Figma source file is private |
 
@@ -51,6 +52,7 @@ docker compose up --build
 - **Local only.** Both ports bind to `127.0.0.1`.
 - **Storage.** Data lives in the `agentsentinel-data` Docker volume; `docker compose down -v` wipes it.
 - **Replay demo**, in the header, re-sends the datasets. It is idempotent: nothing is duplicated.
+- **Hosted demo.** The repository can also be deployed to Vercel as a public demo with temporary state. See [docs/deploy-vercel.md](docs/deploy-vercel.md).
 
 ## A five-minute tour
 
@@ -97,6 +99,7 @@ docker compose up --build
 - **The API key never reaches the browser.** The console's proxy adds the key to the console's own write calls ([Architecture, ADR-010](docs/architecture.md)).
 - **Change `AGENTSENTINEL_API_KEY`** from `change-me` for anything beyond a local demo.
 - **v0.1 has no user accounts.** The analyst name in the console is a label recorded in the audit trail, not an authenticated identity.
+- **Reviewed.** Dependency scans, static analysis, a manual review and hostile-input tests: findings and fixes are in [docs/security-review.md](docs/security-review.md).
 
 ## Development
 
@@ -108,7 +111,7 @@ pip install -r requirements.txt
 pytest
 uvicorn app.main:app --reload
 
-# frontend (Node 20+), in a second terminal; /api is proxied to :8000
+# frontend (Node 20.19+ or 22.12+), in a second terminal; /api is proxied to :8000
 cd frontend
 npm install
 npm run dev
@@ -125,6 +128,9 @@ npm run dev
 
 | Document | Contents |
 | --- | --- |
+| [**Coding-agent security strategy (Part 2)**](docs/coding-agent-security-strategy.md) | Threat landscape with MITRE mapping, detection architecture, buy vs. build recommendation, MSSP / in-house SOC split and escalation path with worked examples |
+| [Security review](docs/security-review.md) | Dependency scans, static analysis, manual review and hostile-input tests: findings, fixes and accepted risks |
+| [Hosting on Vercel](docs/deploy-vercel.md) | Deploying the public demo: routing, environment variables, limits |
 | [Architecture](docs/architecture.md) | System context, components, data flow, decisions (ADRs), deployment, security of the platform itself, integration boundary |
 | [Event schema & ingestion](docs/event-schema.md) | Normalized event format, event types, pipeline, validation and redaction |
 | [Detection logic](docs/detection-logic.md) | Engine design, the six rules, correlation, confidence and risk scoring, false-positive controls, testing |
@@ -138,7 +144,7 @@ npm run dev
 
 ## Technology
 
-Python 3.12 · FastAPI · Pydantic v2 · SQLAlchemy 2 · SQLite · Pytest · React 18 · TypeScript · Vite · Tailwind CSS · Recharts · nginx · Docker Compose
+Python 3.12 · FastAPI · Pydantic v2 · SQLAlchemy 2 · SQLite · Pytest · React 18 · React Router 7 · TypeScript · Vite 7 · Tailwind CSS · Recharts · nginx · Docker Compose
 
 ## Repository layout
 
@@ -150,7 +156,9 @@ agentsentinel/
 ├── sample-workspace/   The only directory simulated quarantine may touch
 ├── docs/               Architecture and operating docs, PDF, demo video, screenshots
 ├── scripts/            Sample-data generator; docs-tools (PDF and demo recording)
+├── api/                Vercel entry point for the hosted demo (docs/deploy-vercel.md)
 ├── docker-compose.yml
+├── vercel.json
 └── .env.example
 ```
 

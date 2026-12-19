@@ -109,10 +109,15 @@ def _failed_app(message: str):
     return failed
 
 
-try:
-    app = _build()
-except Exception as exc:  # pragma: no cover - only a broken deployment gets here
-    import traceback
+def _app_or_error():
+    try:
+        return _build()
+    except Exception as exc:  # pragma: no cover - only a broken deployment gets here
+        import traceback
 
-    traceback.print_exc()  # full traceback in the Vercel runtime logs
-    app = _failed_app(_startup_error(exc))
+        traceback.print_exc()  # full traceback in the Vercel runtime logs
+        return _failed_app(_startup_error(exc))
+
+
+# Vercel finds the function by this top-level name, so it stays an unindented assignment.
+app = _app_or_error()

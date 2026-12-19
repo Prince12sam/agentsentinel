@@ -12,7 +12,7 @@
 
 | For reviewers | |
 | --- | --- |
-| **Run it** | `docker compose up --build`, then open <http://localhost:5173>. Demo data loads automatically |
+| **Run it** | `git clone https://github.com/Prince12sam/agentsentinel.git`, `cd agentsentinel`, `docker compose up --build`, then open <http://localhost:5173>. Demo data loads automatically. Full steps: [Installation](#installation) |
 | **Demo video** (about 2 min, captioned) | [docs/demo/agentsentinel-demo.webm](docs/demo/agentsentinel-demo.webm) |
 | **Architecture & SOC operating model (PDF)** | [docs/AgentSentinel-architecture-and-operating-model.pdf](docs/AgentSentinel-architecture-and-operating-model.pdf) |
 | **Part 2: security strategy** (threats, architecture, buy vs. build, SOC model) | [docs/coding-agent-security-strategy.md](docs/coding-agent-security-strategy.md) |
@@ -31,28 +31,112 @@
 | **Response** | A policy engine runs idempotent actions on every new or escalated alert. Critical alerts get a quarantine flag, a signed SOC webhook and an audit entry, then are **contained automatically**. Every system and analyst action goes into a hash-chained audit trail |
 | **Operations** | Alert feed and investigation view, threat hunting with a query language, rule management, agent inventory, cases with playbooks, and SOC metrics: MTTD, MTTA, MTTR, SLA and false-positive rate per rule. A Settings screen audits every change |
 
-## Quick start
+## Installation
 
-You need Docker Desktop, or Docker Engine with Compose v2. Nothing else.
+There are three ways to run AgentSentinel. **Option A (Docker) is the quickest and is what reviewers should use.**
 
-```bash
-git clone https://github.com/Prince12sam/agentsentinel.git
-cd agentsentinel
-docker compose up --build
-```
+| | You need | Result |
+| --- | --- | --- |
+| **A. Docker** (recommended) | Git, and Docker Desktop (Windows, macOS) or Docker Engine with Compose v2 (Linux) | Console and API on your machine, demo data loaded |
+| **B. Without Docker** | Git, Python 3.12+ and Node.js 20.19+ or 22.12+ | The same, running from source with live reload |
+| **C. Vercel** | A Vercel account and a fork or import of this repository | A shared public demo with temporary data |
 
-| Service | URL |
+### Option A: Docker
+
+1. **Check the prerequisites.** Both commands must print a version. On Windows, Docker Desktop needs WSL 2 (Docker Desktop offers to set it up).
+
+   ```bash
+   git --version
+   docker compose version
+   ```
+
+2. **Get the code and start it.** The first build takes a few minutes.
+
+   ```bash
+   git clone https://github.com/Prince12sam/agentsentinel.git
+   cd agentsentinel
+   docker compose up --build
+   ```
+
+3. **Open the console** once the log shows the backend is healthy:
+
+   | Service | URL |
+   | --- | --- |
+   | SOC console | http://localhost:5173 |
+   | API docs (OpenAPI) | http://localhost:8000/docs |
+   | Health check | http://localhost:8000/api/v1/health |
+
+   The console opens with 48 events and 9 alerts across all six rules. The 5 critical alerts are already contained by the response policy.
+
+4. **Optional: set your own API key.** No `.env` is needed for the demo; the key defaults to `change-me`. To change it or any other setting, copy the example file, edit `AGENTSENTINEL_API_KEY`, and restart:
+
+   ```bash
+   cp .env.example .env            # Windows PowerShell: Copy-Item .env.example .env
+   docker compose up -d
+   ```
+
+**Day-to-day commands**
+
+| Task | Command |
 | --- | --- |
-| SOC console | http://localhost:5173 |
-| API docs (OpenAPI) | http://localhost:8000/docs |
-| Health check | http://localhost:8000/api/v1/health |
+| Run in the background | `docker compose up -d` |
+| Follow the logs | `docker compose logs -f` |
+| Stop (keeps the data) | `docker compose down` |
+| Start again from an empty database | `docker compose down -v`, then `docker compose up -d` |
+| Update to the latest code | `git pull`, then `docker compose up --build -d` |
 
-- **Demo data loads on first start.** The backend replays `sample-data/` into the empty database. The console opens with 48 events and 9 alerts across all six rules; the 5 critical alerts are already contained by the response policy.
-- **No `.env` is needed.** To change the API key or other settings, run `cp .env.example .env` and edit it.
-- **Local only.** Both ports bind to `127.0.0.1`.
-- **Storage.** Data lives in the `agentsentinel-data` Docker volume; `docker compose down -v` wipes it.
-- **Replay demo**, in the header, re-sends the datasets. It is idempotent: nothing is duplicated.
-- **Hosted demo.** The repository can also be deployed to Vercel as a public demo with temporary state. See [docs/deploy-vercel.md](docs/deploy-vercel.md).
+- **Local only.** Both ports bind to `127.0.0.1`, so nothing is exposed to your network.
+- **Storage.** Data lives in the `agentsentinel-data` Docker volume.
+- **Replay demo**, in the console header, re-sends the sample datasets. It is idempotent: nothing is duplicated.
+
+### Option B: without Docker
+
+Run the backend and the frontend in two terminals, from the repository root.
+
+1. **Backend** (Python 3.12 or newer):
+
+   ```bash
+   cd backend
+   python -m venv .venv
+   # Activate it. Windows PowerShell: .venv\Scripts\Activate.ps1 · Git Bash: source .venv/Scripts/activate · macOS/Linux: source .venv/bin/activate
+   pip install -r requirements.txt
+   cp ../.env.example .env         # Windows PowerShell: Copy-Item ..\.env.example .env
+   pytest                          # optional: 322 tests, about 30 s
+   uvicorn app.main:app --reload
+   ```
+
+   The `.env` copy turns on the demo seed, so the first start loads the sample data into `backend/data/`. Paths in `.env` are relative to `backend/`.
+
+2. **Frontend** (Node.js 20.19+ or 22.12+), in a second terminal:
+
+   ```bash
+   cd frontend
+   npm install
+   npm run dev
+   ```
+
+3. **Open** http://localhost:5173. The dev server forwards `/api` to the backend on port 8000 and adds the API key to the console's own write calls, as nginx does in Docker. If you changed `AGENTSENTINEL_API_KEY` in `backend/.env`, start the frontend with the same value in its environment.
+
+### Option C: Vercel (public demo)
+
+1. In Vercel, choose **Add New → Project** and import `Prince12sam/agentsentinel`, keeping the repository root as the root directory. `vercel.json` configures the build.
+2. Under **Settings → Environment Variables**, set `AGENTSENTINEL_API_KEY` to a long random value (for example `openssl rand -hex 32`). The deployment refuses to start with the default key.
+3. Deploy and open the URL. The console shows a banner saying the demo is shared and temporary.
+
+The full guide, including the limits of the hosted demo, is [docs/deploy-vercel.md](docs/deploy-vercel.md).
+
+### Troubleshooting
+
+| Problem | Fix |
+| --- | --- |
+| `docker compose` is not found | Install Docker Desktop, or the Compose v2 plugin on Linux. The old `docker-compose` (v1) is not supported |
+| Docker says it cannot connect to the daemon | Start Docker Desktop and wait until it reports that it is running |
+| Port 5173 or 8000 is already in use | Stop the other program, or change the left-hand port in `docker-compose.yml` (for example `"127.0.0.1:5174:5173"`) |
+| Docker Desktop hangs while creating containers | Restart Docker Desktop, then run `docker compose up -d` again |
+| The console says **API unavailable** | Check `docker compose ps`; the backend must be `healthy`. Without Docker, check that `uvicorn` is running on port 8000 |
+| The console is empty without Docker | `backend/.env` is missing, so the demo seed is off. Copy it as in Option B step 1, or click **Replay demo** in the header |
+| Console changes fail with `401` without Docker | The frontend and backend use different API keys. Start both with the same `AGENTSENTINEL_API_KEY` |
+| `npm run dev` fails on Node.js | Upgrade Node.js to 20.19+ or 22.12+ (`node --version`) |
 
 ## A five-minute tour
 
@@ -89,7 +173,7 @@ docker compose up --build
 | Response | **Policy:** a matrix per severity, editable in Settings. **Quarantine:** sets a flag. It copies files only from inside `sample-workspace/`, never deletes, and rejects `..`, absolute paths and symlinks. **Webhook:** HMAC-signed, to a local mock, with 3 attempts and back-off. **Analyst controls:** review queue, optional approval for quarantine, manual run, retry and approve. Idempotency key: `sha256(alert_id \| action \| severity)` |
 | SOC console | Dashboard; alert feed with filters, bulk actions and CSV; alert detail; hunting with query language, facets, histogram and saved hunts; rules; agents with risk and a simulated suspend / resume; investigations with cases, playbook tasks and notes; reports; settings |
 | Audit | Append-only and hash-chained (`sha256(prev_hash ‖ entry)`). The chain is verified by `GET /api/v1/audit` and the result is shown in the console |
-| Tests | 272 backend tests (`pytest`): per-rule unit tests (positive and negative), redaction, quarantine sandbox, webhook signing and failure, API integration, and scenario replays. The replays check the expected alerts per dataset, zero alerts for benign data, and that a second replay adds nothing |
+| Tests | 322 backend tests (`pytest`): per-rule unit tests (positive and negative), redaction, hostile-input timing, quarantine sandbox, webhook signing and failure, API integration, and scenario replays. The replays check the expected alerts per dataset, zero alerts for benign data, and that a second replay adds nothing |
 
 ## Security notes
 
@@ -103,25 +187,23 @@ docker compose up --build
 
 ## Development
 
-```bash
-# backend (Python 3.12+)
-cd backend
-python -m venv .venv && .venv/Scripts/activate   # macOS/Linux: source .venv/bin/activate
-pip install -r requirements.txt
-pytest
-uvicorn app.main:app --reload
+Set up as in [Option B](#option-b-without-docker), then:
 
-# frontend (Node 20.19+ or 22.12+), in a second terminal; /api is proxied to :8000
-cd frontend
-npm install
-npm run dev
-```
-
+- **Run the tests:** `cd backend && pytest`. Type-check and build the console: `cd frontend && npm run build`.
 - **Regenerate the sample datasets:** `python scripts/generate_sample_data.py`.
-- **Send your own events:** `POST /api/v1/events/ingest` (one event) or `POST /api/v1/events/bulk` (a JSON array or NDJSON), with the `X-API-Key` header.
+- **Send your own events:** `POST /api/v1/events/ingest` (one event) or `POST /api/v1/events/bulk` (a JSON array or NDJSON), with the `X-API-Key` header. For example, with the Docker defaults:
+
+  ```bash
+  curl -X POST http://localhost:8000/api/v1/events/bulk \
+    -H "X-API-Key: change-me" -H "Content-Type: application/x-ndjson" \
+    --data-binary @sample-data/benign_events.ndjson
+  ```
+
+  Events that are already stored are reported as `duplicates`; nothing is stored twice.
+
 - **Rebuild the PDF or re-record the demo video** with the tools in `scripts/docs-tools`:
   - Run `npm install` first.
-  - Then run `npm run pdf` or `npm run demo`. Both drive a locally installed Edge or Chrome.
+  - Then run `npm run pdf`, `npm run demo` or `npm run screenshots`. They drive a locally installed Edge or Chrome.
   - Before `npm run demo`, run `npx playwright-core install ffmpeg` once.
 
 ## Documentation

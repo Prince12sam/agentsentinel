@@ -25,7 +25,7 @@ class Settings(BaseSettings):
     webhook_backoff_seconds: float = Field(default=0.5, alias="WEBHOOK_BACKOFF_SECONDS")
     # Used for the link in webhook payloads.
     console_url: str = Field(default="http://localhost:5173", alias="CONSOLE_URL")
-    quarantine_root: Path = Field(default=Path("./sample-workspace"), alias="QUARANTINE_ROOT")
+    quarantine_root: Path = Field(default=Path("../sample-workspace"), alias="QUARANTINE_ROOT")
     fingerprint_salt: str = Field(default="", alias="FINGERPRINT_SALT")
     cors_origins: str = Field(default="http://localhost:5173", alias="CORS_ORIGINS")
     # Local default assumes the backend runs from backend/; Docker sets /app/sample-data.

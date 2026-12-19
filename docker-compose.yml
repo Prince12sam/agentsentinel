@@ -1,0 +1,37 @@
+name: agentsentinel
+
+services:
+  backend:
+    build: ./backend
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-sqlite:///./data/agentsentinel.db}
+      QUARANTINE_ROOT: /app/sample-workspace
+      SAMPLE_DATA_DIR: /app/sample-data
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+      # First start on an empty database replays the simulated datasets, so the demo works out of the box.
+      DEMO_SEED_ON_START: ${DEMO_SEED_ON_START:-true}
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - agentsentinel-data:/app/data
+      - ./sample-workspace:/app/sample-workspace
+      - ./sample-data:/app/sample-data:ro
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    environment:
+      # Used only by nginx to sign /api/v1/demo/replay; never shipped to the browser.
+      AGENTSENTINEL_API_KEY: ${AGENTSENTINEL_API_KEY:-change-me}
+    ports:
+      - "127.0.0.1:5173:5173"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  agentsentinel-data:

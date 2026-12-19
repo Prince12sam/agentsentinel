@@ -1,0 +1,51 @@
+# The console's write calls (triage, rule toggles, cases, response actions, settings, agent
+# suspend, demo replay) get the API key added here, so it
+# never reaches the browser bundle. Only requests carrying the custom X-AgentSentinel-UI header get it:
+# a custom header forces a CORS preflight, which this origin never grants, so another site cannot ride
+# on the injected key. Ingestion endpoints never get the key from the proxy.
+map $http_x_agentsentinel_ui $ui_api_key {
+    "1"     "${AGENTSENTINEL_API_KEY}";
+    default "";
+}
+
+server {
+    listen 5173;
+    server_name _;
+    root /usr/share/nginx/html;
+
+    add_header X-Content-Type-Options nosniff always;
+    add_header X-Frame-Options DENY always;
+    add_header Referrer-Policy no-referrer always;
+
+    location ~ ^/api/v1/(alerts|rules|investigations|agents|response|settings|demo/replay)(/|$) {
+        proxy_pass http://backend:8000;
+        proxy_set_header Host $host;
+        proxy_set_header X-API-Key $ui_api_key;
+        client_max_body_size 64k;
+    }
+
+    # API calls go to the backend container; the browser only ever talks to this origin.
+    location /api/ {
+        proxy_pass http://backend:8000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        client_max_body_size 1m;
+    }
+
+    # Read-only view of what the built-in mock SOC webhook received (Settings → Integrations).
+    location = /mock/webhook/received {
+        limit_except GET { deny all; }
+        proxy_pass http://backend:8000;
+        proxy_set_header Host $host;
+    }
+
+    location /assets/ {
+        expires 1y;
+        add_header Cache-Control "public, immutable";
+    }
+
+    # Client-side routes fall back to the SPA entry point.
+    location / {
+        try_files $uri /index.html;
+    }
+}

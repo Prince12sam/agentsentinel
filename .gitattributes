@@ -1,0 +1,10 @@
+# Normalize text to LF in the repository so Docker images and scripts behave the same on every OS.
+* text=auto eol=lf
+
+*.png  binary
+*.jpg  binary
+*.pdf  binary
+*.webm binary
+*.ico  binary
+*.woff binary
+*.woff2 binary

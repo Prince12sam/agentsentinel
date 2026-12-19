@@ -1,0 +1,31 @@
+# Default response policy (docs/alerting-and-response.md §3). Editable in Settings → Response policy;
+# the saved copy lives in the app_settings table and every change is audited.
+#
+# Actions: quarantine_flag · soc_webhook · audit_log · analyst_queue
+# set_status: contained is applied only when quarantine_flag succeeds.
+
+severities:
+  critical:
+    actions: [quarantine_flag, soc_webhook, audit_log]
+    set_status: contained
+  high:
+    actions: [soc_webhook, audit_log]
+    set_status: null          # analyst investigates
+  medium:
+    actions: [audit_log, analyst_queue]
+    set_status: null
+  low:
+    actions: [audit_log]      # record and monitor
+    set_status: null
+
+overrides:
+  # The agent's own guard already stopped the command: notify, do not quarantine.
+  - rule_id: AS-004
+    when_result: blocked
+    actions: [audit_log, soc_webhook]
+
+# Actions an analyst may trigger by hand from the investigation view.
+manual_allowed: [quarantine_flag, soc_webhook]
+
+# When true, quarantine is proposed (pending approval) instead of executed automatically.
+require_approval_for_quarantine: false

@@ -1,0 +1,32 @@
+# Egress allowlist: approved LLM endpoints, package registries and internal APIs.
+# Glob patterns, matched case-insensitively against the destination host.
+egress_hosts:
+  - api.llm-provider.example      # approved LLM endpoint (simulated)
+  - api.github.com
+  - github.com
+  - registry.npmjs.org
+  - pypi.org
+  - files.pythonhosted.org
+  - "*.internal.acme.example"
+
+# Approved LLM endpoints. A secret in a request to one of these is AS-002 ("secret sent to an
+# LLM"); a secret sent anywhere else is AS-005 exfiltration.
+llm_hosts:
+  - api.llm-provider.example
+
+# Destination categories that raise AS-005 confidence (host globs).
+risky_destinations:
+  - "paste.*"
+  - "*.paste.*"
+  - "pastebin.*"
+  - "transfer.*"
+  - "*.ngrok.*"
+  - "*.duckdns.*"
+  - "*.trycloudflare.*"
+
+# Paths whose content is expected to contain injection strings or fake secrets
+# (security test corpora, fixtures). Used by AS-001 / AS-002 from milestone 3.
+injection_fixtures:
+  - "tests/fixtures/prompt-injection/**"
+secret_fixtures:
+  - "tests/fixtures/secrets/**"

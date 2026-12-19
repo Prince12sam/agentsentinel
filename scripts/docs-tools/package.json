@@ -1,0 +1,17 @@
+{
+  "name": "agentsentinel-docs-tools",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Builds the architecture/operating-model PDF and records the demo video. Uses the locally installed Microsoft Edge (or Chrome) through playwright-core; no browser download.",
+  "type": "module",
+  "scripts": {
+    "pdf": "node build_pdf.mjs",
+    "demo": "node record_demo.mjs",
+    "screenshots": "node capture_screenshots.mjs"
+  },
+  "dependencies": {
+    "marked": "^15.0.0",
+    "mermaid": "^11.4.0",
+    "playwright-core": "^1.49.0"
+  }
+}

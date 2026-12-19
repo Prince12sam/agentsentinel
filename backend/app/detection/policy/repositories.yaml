@@ -1,0 +1,17 @@
+# Repository criticality drives the risk multiplier (critical 1.0, standard 0.8, sandbox 0.5).
+# Simulated repositories used by the sample datasets.
+default_criticality: standard
+
+repositories:
+  payments-api:
+    criticality: critical
+    owner: payments-team
+  infra-tools:
+    criticality: standard
+    owner: platform-team
+  web-portal:
+    criticality: standard
+    owner: web-team
+  docs-site:
+    criticality: sandbox
+    owner: docs-team

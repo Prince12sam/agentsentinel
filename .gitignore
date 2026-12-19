@@ -1,0 +1,23 @@
+# Environment and secrets
+.env
+data/
+sample-workspace/.quarantine/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Node
+node_modules/
+dist/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Docs tooling output
+scripts/docs-tools/build/

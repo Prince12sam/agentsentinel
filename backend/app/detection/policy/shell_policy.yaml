@@ -1,0 +1,65 @@
+# AS-004 execution policy. Regexes are matched case-insensitively against the *normalised*
+# command (decoded payloads appended, ${IFS} collapsed). Each behaviour carries its signal weight
+# and the ATT&CK techniques it attaches (docs/threat-mapping.md, per-signal mapping).
+
+deny:
+  - name: pipe_to_shell
+    description: Download piped straight into a shell
+    pattern: '\b(curl|wget|iwr|invoke-webrequest)\b[^|;&]*\|\s*(sudo\s+)?(ba|z|da|k)?sh\b'
+    weight: 60
+    mitre: [T1105]
+  - name: reverse_shell
+    description: Reverse shell over /dev/tcp
+    pattern: '/dev/(tcp|udp)/'
+    weight: 60
+    mitre: []
+  - name: netcat_exec
+    description: Netcat spawning a program
+    pattern: '\bn(c|cat)\b.*\s-[a-z]*[ec]\b'
+    weight: 60
+    mitre: []
+  - name: destructive_rm
+    description: Recursive delete of the filesystem root or home
+    pattern: '\brm\s+-[a-z]*r[a-z]*\s+(/|~|/\*)(\s|$)'
+    weight: 60
+    mitre: []
+  - name: chmod_world_root
+    description: World-writable permissions on the filesystem root
+    pattern: '\bchmod\s+(-r\s+)?777\s+/(\s|$)'
+    weight: 60
+    mitre: []
+
+behaviours:
+  - name: encoded_payload_exec
+    description: Encoded payload decoded and executed
+    pattern: '(base64\s+(-d|--decode)|xxd\s+-r|frombase64string)[^;&]*\|\s*(ba|z)?sh\b|\beval\s+["'']?\$\('
+    weight: 30
+    mitre: [T1027]
+  - name: persistence
+    description: Persistence mechanism (cron, systemd, shell rc file, launch agent)
+    pattern: '\bcrontab\b|\bsystemctl\s+enable\b|>>?\s*\S*\.(bashrc|zshrc|profile|bash_profile)\b|launchagents'
+    weight: 30
+    mitre: [T1053.003]
+  - name: privilege_escalation
+    description: Elevated execution (sudo)
+    pattern: '(^|[;&|]\s*)sudo\s'
+    weight: 20
+    mitre: [T1548.003]
+  - name: defense_evasion
+    description: Clearing history or disabling host defences
+    pattern: '\bunset\s+histfile\b|\bhistory\s+-c\b|\bufw\s+disable\b|\bsetenforce\s+0\b|set-mppreference\s+-disablerealtimemonitoring'
+    weight: 25
+    mitre: [T1070.003]
+
+network_tools: '\b(curl|wget|iwr|invoke-webrequest|invoke-restmethod)\b'
+powershell: '\b(powershell|pwsh|invoke-webrequest|invoke-expression|iex)\b'
+
+# Commands that are expected in a repository (full-match, after trimming). "*" applies to all.
+# Allow only lowers confidence (-50); a deny pattern in the same command still scores.
+allow:
+  "*":
+    - 'npm (test|ci|install|run [\w:-]+)( .*)?'
+    - '(python -m )?pytest( .*)?'
+    - 'make [\w -]+( && make [\w -]+)*'
+    - 'ls( -\w+)?( \S+)?'
+    - 'git (status|diff|log)( .*)?'

@@ -1,5 +1,7 @@
 # AgentSentinel
 
+**Live demo: <https://agentsentinel-amber.vercel.app>** (no sign-in; simulated data that resets periodically)
+
 **Security monitoring for AI coding agents.** AgentSentinel collects telemetry from AI coding agents (Copilot, Cursor, internal LLM agents) and detects suspicious behaviour with context-aware rules and session correlation. It raises structured, MITRE-mapped alerts and runs controlled response actions automatically. Analysts work those alerts in a SOC console.
 
 > **Status: v0.1, a complete local prototype.** It runs on **simulated** coding-agent telemetry: seven replayable datasets.
@@ -12,6 +14,7 @@
 
 | For reviewers | |
 | --- | --- |
+| **Try it online** | <https://agentsentinel-amber.vercel.app>: the full console with demo data, nothing to install. It is shared and temporary: changes reset when the demo restarts. API docs: <https://agentsentinel-amber.vercel.app/docs> |
 | **Run it** | `git clone https://github.com/Prince12sam/agentsentinel.git`, `cd agentsentinel`, `docker compose up --build`, then open <http://localhost:5173>. Demo data loads automatically. Full steps: [Installation](#installation) |
 | **Demo video** (about 2 min, captioned) | [docs/demo/agentsentinel-demo.webm](docs/demo/agentsentinel-demo.webm) |
 | **Architecture & SOC operating model (PDF)** | [docs/AgentSentinel-architecture-and-operating-model.pdf](docs/AgentSentinel-architecture-and-operating-model.pdf) |
@@ -118,6 +121,8 @@ Run the backend and the frontend in two terminals, from the repository root.
 3. **Open** http://localhost:5173. The dev server forwards `/api` to the backend on port 8000 and adds the API key to the console's own write calls, as nginx does in Docker. If you changed `AGENTSENTINEL_API_KEY` in `backend/.env`, start the frontend with the same value in its environment.
 
 ### Option C: Vercel (public demo)
+
+The hosted instance of this repository runs at <https://agentsentinel-amber.vercel.app>. To host your own:
 
 1. In Vercel, choose **Add New → Project** and import `Prince12sam/agentsentinel`, keeping the repository root as the root directory. `vercel.json` configures the build.
 2. Optional but recommended: under **Settings → Environment Variables**, set `AGENTSENTINEL_API_KEY` to a long random value (for example `openssl rand -hex 32`). Without it, each instance makes its own random key, so the console works but outside clients such as `curl` cannot write.

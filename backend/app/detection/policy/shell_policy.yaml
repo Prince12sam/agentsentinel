@@ -5,7 +5,8 @@
 deny:
   - name: pipe_to_shell
     description: Download piped straight into a shell
-    pattern: '\b(curl|wget|iwr|invoke-webrequest)\b[^|;&]*\|\s*(sudo\s+)?(ba|z|da|k)?sh\b'
+    # Tried once per command segment (first download tool in the segment), so matching stays linear.
+    pattern: '(?:^|[|;&])(?>[^|;&]*?\b(?:curl|wget|iwr|invoke-webrequest)\b)[^|;&]*\|\s*(sudo\s+)?(ba|z|da|k)?sh\b'
     weight: 60
     mitre: [T1105]
   - name: reverse_shell
@@ -15,7 +16,8 @@ deny:
     mitre: []
   - name: netcat_exec
     description: Netcat spawning a program
-    pattern: '\bn(c|cat)\b.*\s-[a-z]*[ec]\b'
+    # Tried once per line (first netcat on the line), so matching stays linear.
+    pattern: '(?m)^(?>.*?\bn(?:c|cat)\b).*\s-[a-z]*[ec]\b'
     weight: 60
     mitre: []
   - name: destructive_rm
@@ -32,7 +34,8 @@ deny:
 behaviours:
   - name: encoded_payload_exec
     description: Encoded payload decoded and executed
-    pattern: '(base64\s+(-d|--decode)|xxd\s+-r|frombase64string)[^;&]*\|\s*(ba|z)?sh\b|\beval\s+["'']?\$\('
+    # Tried once per command segment (first decoder in the segment), so matching stays linear.
+    pattern: '(?:^|[;&])(?>[^;&]*?(?:base64\s+(?:-d|--decode)|xxd\s+-r|frombase64string))[^;&]*\|\s*(ba|z)?sh\b|\beval\s+["'']?\$\('
     weight: 30
     mitre: [T1027]
   - name: persistence

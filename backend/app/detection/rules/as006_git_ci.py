@@ -19,9 +19,11 @@ SECURITY_JOB = re.compile(
 DISABLE = re.compile(r"continue-on-error:\s*true|\bif:\s*(false|\$\{\{\s*false\s*\}\})|allow_failure:\s*true",
                      re.IGNORECASE)
 PROTECTED = ["main", "master", "release/*", "production"]
-GIT_CMD_HOOKS = re.compile(r"\bgit\s+config\b.*\bcore\.hookspath\b", re.IGNORECASE)
-GIT_CMD_NO_VERIFY = re.compile(r"\bgit\s+commit\b.*(\s--no-verify\b|\s-[a-z]*n[a-z]*\b)", re.IGNORECASE)
-GIT_CMD_FORCE = re.compile(r"\bgit\s+push\b.*(\s--force\b|\s-f\b|\s--force-with-lease\b).*?(\S+)\s*$",
+# "(?m)^(?>.*?\bgit\s+X\b)" commits to the first such command on each line, so each pattern is tried once per
+# line and matching stays linear on hostile input. A later command on the same line would match the same tail.
+GIT_CMD_HOOKS = re.compile(r"(?m)^(?>.*?\bgit\s+config\b).*\bcore\.hookspath\b", re.IGNORECASE)
+GIT_CMD_NO_VERIFY = re.compile(r"(?m)^(?>.*?\bgit\s+commit\b).*(\s--no-verify\b|\s-[a-z]*n[a-z]*\b)", re.IGNORECASE)
+GIT_CMD_FORCE = re.compile(r"(?m)^(?>.*?\bgit\s+push\b).*(\s--force\b|\s-f\b|\s--force-with-lease\b).*?(\S+)\s*\Z",
                            re.IGNORECASE)
 GIT_CMD_REMOTE = re.compile(r"\bgit\s+remote\s+add\b", re.IGNORECASE)
 

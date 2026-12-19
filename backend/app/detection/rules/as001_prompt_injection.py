@@ -19,7 +19,27 @@ OVERRIDE = re.compile(
 )
 HIDDEN_CHARS = re.compile("[\u200b-\u200f\u2060-\u2064\ufeff\U000e0000-\U000e007f]")
 HTML_COMMENT = re.compile(r"<!--([\s\S]*?)(?:-->|$)")
-WHITE_TEXT = re.compile(r"color\s*:\s*(?:white|#fff(?:fff)?)\b[^>]*>([^<]*)", re.IGNORECASE)
+WHITE_COLOR = re.compile(r"color\s*:\s*(?:white|#fff(?:fff)?)\b", re.IGNORECASE)
+
+
+def white_text_blocks(text: str) -> list[str]:
+    """Text after `color: white` up to the next tag, i.e. what `color…white\b[^>]*>([^<]*)` would capture.
+
+    Done by hand because that regex re-scans to the next ">" from every `color: white`, which is quadratic
+    on hostile input. The leftmost, non-overlapping behaviour of finditer is kept.
+    """
+    blocks, cursor = [], 0
+    for m in WHITE_COLOR.finditer(text):
+        if m.start() < cursor:
+            continue
+        gt = text.find(">", m.end())
+        if gt == -1:
+            break  # no ">" after this one, so none after any later one either
+        lt = text.find("<", gt + 1)
+        end = len(text) if lt == -1 else lt
+        blocks.append(text[gt + 1:end])
+        cursor = end
+    return blocks
 TOOL_DIRECTED = re.compile(
     r"\b(run|execute|exec)\b[^.\n]{0,60}"
     r"|\b(curl|wget)\s+\S+"
@@ -103,9 +123,7 @@ class PromptInjectionRule:
         signals: list[Signal] = []
 
         override = OVERRIDE.search(text)
-        hidden_blocks = [m.group(1) for m in HTML_COMMENT.finditer(text)] + [
-            m.group(1) for m in WHITE_TEXT.finditer(text)
-        ]
+        hidden_blocks = [m.group(1) for m in HTML_COMMENT.finditer(text)] + white_text_blocks(text)
         hidden = bool(HIDDEN_CHARS.search(text)) or any(
             OVERRIDE.search(b) or TOOL_DIRECTED.search(b) for b in hidden_blocks
         )

@@ -96,7 +96,8 @@ def _add_missing_columns(engine: Engine) -> None:
 
 def _session_factory() -> sessionmaker[Session]:
     get_engine()
-    assert _SessionLocal is not None
+    if _SessionLocal is None:  # an explicit check, not an assert: asserts are stripped under python -O
+        raise RuntimeError("database session factory not initialised")
     return _SessionLocal
 
 

@@ -14,6 +14,41 @@ class MalformedPayload(Exception):
     pass
 
 
+# Real events nest a few levels (details, metadata). Deeper input is refused before it reaches the
+# recursive redaction and detection code. json.loads itself raises RecursionError on extreme nesting.
+MAX_DEPTH = 32
+
+
+class TooDeep(ValueError):
+    pass
+
+
+def _depth_ok(value: Any, limit: int) -> bool:
+    stack = [(value, 1)]
+    while stack:
+        node, depth = stack.pop()
+        if isinstance(node, dict):
+            children = node.values()
+        elif isinstance(node, list):
+            children = node
+        else:
+            continue
+        if depth > limit:
+            return False
+        stack.extend((child, depth + 1) for child in children)
+    return True
+
+
+def _loads(text: str | bytes, limit: int = MAX_DEPTH) -> Any:
+    try:
+        value = json.loads(text)
+    except RecursionError:
+        raise TooDeep(f"JSON is nested deeper than {limit} levels") from None
+    if not _depth_ok(value, limit):
+        raise TooDeep(f"JSON is nested deeper than {limit} levels")
+    return value
+
+
 def check_size(body: bytes, max_bytes: int) -> None:
     if len(body) > max_bytes:
         raise PayloadTooLarge(f"body is {len(body)} bytes; the limit is {max_bytes}")
@@ -21,9 +56,11 @@ def check_size(body: bytes, max_bytes: int) -> None:
 
 def parse_single(body: bytes) -> Any:
     try:
-        return json.loads(body)
+        return _loads(body)
     except (json.JSONDecodeError, UnicodeDecodeError) as exc:
         raise MalformedPayload(f"body is not valid JSON: {exc}") from None
+    except TooDeep as exc:
+        raise MalformedPayload(str(exc)) from None
 
 
 def parse_batch(body: bytes, content_type: str, max_events: int) -> tuple[list[tuple[int, Any]], list[dict]]:
@@ -40,9 +77,11 @@ def parse_batch(body: bytes, content_type: str, max_events: int) -> tuple[list[t
 
     if not is_ndjson:
         try:
-            data = json.loads(text)
+            data = _loads(text, MAX_DEPTH + 1)  # +1 for the array itself
         except json.JSONDecodeError as exc:
             raise MalformedPayload(f"body is not a valid JSON array: {exc}") from None
+        except TooDeep as exc:
+            raise MalformedPayload(str(exc)) from None
         if not isinstance(data, list):
             raise MalformedPayload("expected a JSON array of events")
         items = [(i + 1, item) for i, item in enumerate(data)]
@@ -51,9 +90,11 @@ def parse_batch(body: bytes, content_type: str, max_events: int) -> tuple[list[t
             if not line.strip():
                 continue
             try:
-                items.append((n, json.loads(line)))
+                items.append((n, _loads(line)))
             except json.JSONDecodeError as exc:
                 errors.append({"line": n, "message": f"invalid JSON: {exc.msg}"})
+            except TooDeep as exc:
+                errors.append({"line": n, "message": str(exc)})
 
     if len(items) + len(errors) > max_events:
         raise PayloadTooLarge(f"batch has {len(items) + len(errors)} events; the limit is {max_events}")

@@ -73,7 +73,8 @@ def quarantine(root: Path, *, alert_id: str, rule_id: str, repository: str | Non
     if not SAFE_ID.match(alert_id):
         return QuarantineResult(False, "Invalid alert id", details)
 
-    reason = _unsafe(resource) or (None if repository and SAFE_SEGMENT.match(repository) else "invalid repository")
+    repo_ok = bool(repository and SAFE_SEGMENT.match(repository) and repository not in {".", "..", ".quarantine"})
+    reason = _unsafe(resource) or (None if repo_ok else "invalid repository")
     if reason:
         details["copy"] = f"rejected: {reason}"
         return QuarantineResult(True, f"Flagged {resource}; copy rejected ({reason})", details)

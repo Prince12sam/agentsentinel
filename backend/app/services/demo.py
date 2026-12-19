@@ -50,6 +50,16 @@ def _parse_ts(value: Any) -> datetime | None:
         return None
 
 
+def select_datasets(sample_dir: Path, datasets: list[str] | None) -> list[str]:
+    """The datasets to replay, de-duplicated in request order. Raises UnknownDataset before anything changes."""
+    names = available_datasets(sample_dir)
+    selected = list(dict.fromkeys(datasets)) if datasets else names
+    unknown = sorted(set(selected) - set(names))
+    if unknown:
+        raise UnknownDataset(f"unknown dataset(s): {', '.join(unknown)}; available: {', '.join(names)}")
+    return selected
+
+
 def replay(
     db: Session,
     pipeline: IngestPipeline,
@@ -59,11 +69,7 @@ def replay(
     rebase: bool = True,
     max_events: int = 10_000,
 ) -> dict[str, Any]:
-    names = available_datasets(sample_dir)
-    selected = datasets or names
-    unknown = sorted(set(selected) - set(names))
-    if unknown:
-        raise UnknownDataset(f"unknown dataset(s): {', '.join(unknown)}; available: {', '.join(names)}")
+    selected = select_datasets(sample_dir, datasets)
 
     parsed: dict[str, tuple[list[tuple[int, Any]], list[dict]]] = {}
     for name in selected:

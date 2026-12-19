@@ -110,7 +110,9 @@ AgentSentinel must not become a secret store. Before any event is persisted, tex
 
 Each match is replaced with `[REDACTED:<type>:<fp8>]`, where `fp8` is the first 8 hex characters of `HMAC-SHA256(FINGERPRINT_SALT, secret)`. The full fingerprint goes into `secret_fingerprints[]`.
 
-Redaction runs recursively over **every** string in the event, not only the fields above, and applies to both the stored `raw_event` and the normalized copy. Each event records what was removed in `redactions[]` (`field`, `type`, `fp8`).
+Redaction runs recursively over **every** string in the event, JSON object keys included, not only the fields above. It applies to both the stored `raw_event` and the normalized copy. Each event records what was removed in `redactions[]` (`field`, `type`, `fp8`); a secret found in a key is recorded with `<key>` in its field path.
+
+**Hostile input.** Every detector runs in linear time, so a crafted string cannot stall ingestion; a 400 KB adversarial event is redacted and evaluated in about 0.2 s. JSON nested deeper than 32 levels is rejected with `400` (in bulk NDJSON, as a per-line error). The pipeline runs off the server's event loop, so one large request does not block other requests.
 
 This lets the exfiltration rule check whether *the same secret* read from `.env` appears in an outbound request body, without ever storing the secret itself.
 

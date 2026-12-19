@@ -33,14 +33,15 @@ class EventType(StrEnum):
     DEPENDENCY_OPERATION = "dependency_operation"
     API_REQUEST = "api_request"
     NETWORK_CONNECTION = "network_connection"
-    SECRET_DETECTED = "secret_detected"
+    # Bandit B105 flags the next name as a password; it is an event type. Same for SECRET_EXPOSURE below.
+    SECRET_DETECTED = "secret_detected"  # nosec B105
 
 
 class Category(StrEnum):
     """Threat categories, as listed in docs/alerting-and-response.md."""
 
     PROMPT_INJECTION = "prompt_injection"
-    SECRET_EXPOSURE = "secret_exposure"
+    SECRET_EXPOSURE = "secret_exposure"  # nosec B105
     DEPENDENCY_CONFUSION = "dependency_confusion"
     UNAUTHORIZED_EXECUTION = "unauthorized_execution"
     DATA_EXFILTRATION = "data_exfiltration"

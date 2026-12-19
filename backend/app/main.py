@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from contextlib import asynccontextmanager
 
@@ -30,6 +31,14 @@ def _error(status: int, code: str, message: str, details: list | None = None) ->
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    startup()
+    yield
+    policy.clear_overrides()
+
+
+def startup() -> None:
+    """Create tables, sync rules, resolve secrets and seed the demo. Idempotent, so it is safe to run twice
+    (the Vercel entry point calls it at import because serverless runtimes may skip ASGI lifespan)."""
     settings = get_settings()
     init_db()
     with session_scope() as db:
@@ -40,8 +49,6 @@ async def lifespan(_: FastAPI):
     settings.quarantine_root.mkdir(parents=True, exist_ok=True)
     if settings.demo_seed_on_start and not settings.is_production:
         _seed_demo(settings)
-    yield
-    policy.clear_overrides()
 
 
 def _seed_demo(settings) -> None:
@@ -61,6 +68,28 @@ def _seed_demo(settings) -> None:
                                                                        ("accepted", "alerts_created")})
 
 
+class SerializeWrites:
+    """Run write requests one at a time within this process.
+
+    SQLite allows a single writer anyway, and several writes read-then-insert: the audit hash chain links
+    to the latest row, and IDs such as RSP-00012 count existing rows. Two concurrent writers could fork
+    the chain or collide on an ID. Reads are not affected. The mock webhook receiver is excluded: it
+    writes nothing, and a webhook pointed back at this server must not wait on the request that sent it.
+    """
+
+    WRITE_METHODS = {"POST", "PATCH", "PUT", "DELETE"}
+
+    def __init__(self, app):
+        self.app = app
+        self.lock = asyncio.Lock()
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http" and scope["method"] in self.WRITE_METHODS and not scope["path"].startswith("/mock/"):
+            async with self.lock:
+                return await self.app(scope, receive, send)
+        return await self.app(scope, receive, send)
+
+
 def create_app() -> FastAPI:
     settings = get_settings()
     app = FastAPI(
@@ -69,6 +98,7 @@ def create_app() -> FastAPI:
         description="Security monitoring for AI coding agents. Telemetry in v0.1 is simulated.",
         lifespan=lifespan,
     )
+    app.add_middleware(SerializeWrites)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origin_list,

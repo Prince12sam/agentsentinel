@@ -32,6 +32,9 @@ class Settings(BaseSettings):
     sample_data_dir: Path = Field(default=Path("../sample-data"), alias="SAMPLE_DATA_DIR")
     # Replay sample-data once when the database has no events (Docker turns this on for a one-command demo).
     demo_seed_on_start: bool = Field(default=False, alias="DEMO_SEED_ON_START")
+    # A shared, publicly reachable demo (the Vercel deployment sets this). The console then says that
+    # anyone with the link can change the demo data.
+    public_demo: bool = Field(default=False, alias="PUBLIC_DEMO")
     max_body_bytes: int = Field(default=1024 * 1024, alias="MAX_BODY_BYTES")
     max_batch_events: int = Field(default=10_000, alias="MAX_BATCH_EVENTS")
     max_future_skew_seconds: int = Field(default=300, alias="MAX_FUTURE_SKEW_SECONDS")

@@ -8,6 +8,8 @@ export interface Health {
   version: string;
   database: "ok" | "unavailable";
   demo_mode: boolean;
+  /** A shared, publicly reachable demo (e.g. the Vercel deployment). */
+  public_demo?: boolean;
 }
 
 export interface DashboardSummary {

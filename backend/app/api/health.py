@@ -27,5 +27,6 @@ def health(db: Session = Depends(get_db), settings: Settings = Depends(get_setti
             "version": __version__,
             "database": db_status,
             "demo_mode": not settings.is_production,
+            "public_demo": settings.public_demo,
         },
     )

@@ -1,6 +1,7 @@
 """Settings (docs/api.md GET/PUT /settings). Every change is validated and audited."""
 
 from typing import Any
+from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Body, Depends, HTTPException
 from pydantic import BaseModel, Field
@@ -21,13 +22,19 @@ class SettingsPut(BaseModel):
     actor: str | None = Field(default=None, pattern=ACTOR)
 
 
+def _host_only(url: str) -> str:
+    parts = urlsplit(url)
+    return f"{parts.scheme}://{parts.hostname}/…" if parts.scheme and parts.hostname else "(configured)"
+
+
 def _payload(db: Session, settings: Settings) -> dict:
     return {
         "sections": settings_service.get_all(db, settings),
         "defaults": settings_service.defaults(settings),
         # Read-only: set through environment variables, never through the API. The secret is not exposed.
         "environment": {
-            "webhook_url": settings.webhook_url,
+            # A real webhook URL is often a credential (Slack/Teams embed the token in the path): show the host only.
+            "webhook_url": settings.webhook_url if is_mock_url(settings.webhook_url) else _host_only(settings.webhook_url),
             "webhook_is_mock": is_mock_url(settings.webhook_url),
             "webhook_signed": True,
             "webhook_timeout_seconds": settings.webhook_timeout_seconds,

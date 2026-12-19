@@ -19,48 +19,56 @@ export function Header({ title, subtitle }: { title: string; subtitle: string })
   const critical = summary.data?.alerts.critical ?? 0;
 
   return (
-    <header className="flex h-header shrink-0 items-center justify-between border-b border-border-subtle px-6">
-      <div>
-        <h1 className="text-title text-text-primary">{title}</h1>
-        <p className="text-caption text-text-muted">{subtitle}</p>
-      </div>
+    <>
+      {health.data?.public_demo && (
+        <p role="note" className="shrink-0 border-b border-border-subtle bg-accent-teal-soft px-6 py-1.5 text-caption text-text-primary print:hidden">
+          Shared public demo with simulated telemetry. Anyone with the link can change this data, and it goes back
+          to the sample data when the server restarts.
+        </p>
+      )}
+      <header className="flex h-header shrink-0 items-center justify-between border-b border-border-subtle px-6">
+        <div>
+          <h1 className="text-title text-text-primary">{title}</h1>
+          <p className="text-caption text-text-muted">{subtitle}</p>
+        </div>
 
-      <div className="flex items-center gap-3">
-        <ApiStatus ok={health.data?.status === "ok"} unknown={health.loading && !health.data} />
+        <div className="flex items-center gap-3">
+          <ApiStatus ok={health.data?.status === "ok"} unknown={health.loading && !health.data} />
 
-        <PeriodSelect
-          short={current.short}
-          range={`${fmt.format(start)} – ${fmt.format(end)}`}
-          onSelect={period.setKey}
-          selected={period.key}
-        />
+          <PeriodSelect
+            short={current.short}
+            range={`${fmt.format(start)} – ${fmt.format(end)}`}
+            onSelect={period.setKey}
+            selected={period.key}
+          />
 
-        {health.data?.demo_mode && <ReplayButton />}
+          {health.data?.demo_mode && <ReplayButton />}
 
-        <a
-          href={import.meta.env.VITE_API_DOCS_URL ?? "http://localhost:8000/docs"}
-          target="_blank"
-          rel="noreferrer"
-          title="API reference (OpenAPI)"
-          className="flex h-9 w-9 items-center justify-center rounded-pill border border-accent-teal text-accent-teal"
-        >
-          <CircleHelp className="h-[18px] w-[18px]" aria-hidden />
-          <span className="sr-only">Help</span>
-        </a>
+          <a
+            href={import.meta.env.VITE_API_DOCS_URL ?? "http://localhost:8000/docs"}
+            target="_blank"
+            rel="noreferrer"
+            title="API reference (OpenAPI)"
+            className="flex h-9 w-9 items-center justify-center rounded-pill border border-accent-teal text-accent-teal"
+          >
+            <CircleHelp className="h-[18px] w-[18px]" aria-hidden />
+            <span className="sr-only">Help</span>
+          </a>
 
-        <Link
-          to="/alerts?severity=critical"
-          title="Critical alerts in the selected period"
-          className="flex h-9 items-center gap-1.5 rounded-pill border border-accent-teal px-3 text-label text-text-primary hover:bg-accent-teal-soft"
-        >
-          <Bell className="h-4 w-4 text-accent-teal" aria-hidden />
-          {critical}
-          <span className="sr-only">critical alerts</span>
-        </Link>
+          <Link
+            to="/alerts?severity=critical"
+            title="Critical alerts in the selected period"
+            className="flex h-9 items-center gap-1.5 rounded-pill border border-accent-teal px-3 text-label text-text-primary hover:bg-accent-teal-soft"
+          >
+            <Bell className="h-4 w-4 text-accent-teal" aria-hidden />
+            {critical}
+            <span className="sr-only">critical alerts</span>
+          </Link>
 
-        <AnalystMenu />
-      </div>
-    </header>
+          <AnalystMenu />
+        </div>
+      </header>
+    </>
   );
 }
 

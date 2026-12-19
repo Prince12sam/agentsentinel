@@ -47,6 +47,8 @@ def test_rejects_paths_that_could_escape(root, resource):
 def test_rejects_bad_repository(root):
     assert q(root, "src/app.py", repo="../workspace").details["copy"].startswith("rejected")
     assert q(root, "src/app.py", repo=None).details["copy"].startswith("rejected")
+    for name in (".", "..", ".quarantine"):
+        assert q(root, "src/app.py", repo=name).details["copy"] == "rejected: invalid repository"
 
 
 def test_rejects_symlinks(root):

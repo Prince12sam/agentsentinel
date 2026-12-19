@@ -1,6 +1,7 @@
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
@@ -44,14 +45,16 @@ async def ingest(
 ):
     body = await _read_body(request, settings)
     try:
-        payload = collector.parse_single(body)
+        payload = await run_in_threadpool(collector.parse_single, body)
     except collector.MalformedPayload as exc:
         raise HTTPException(400, str(exc)) from None
+    # The pipeline is synchronous (redaction, detection, SQLite); run it off the event loop so one large
+    # request cannot stall every other request on the worker.
     try:
-        outcome = pipeline.ingest(payload)
+        outcome = await run_in_threadpool(pipeline.ingest, payload)
     except EventValidationError as exc:
         raise HTTPException(422, {"message": "Event failed schema validation", "details": exc.errors}) from None
-    pipeline.db.commit()
+    await run_in_threadpool(pipeline.db.commit)
     resp = IngestResponse(
         event_id=outcome.event_id, duplicate=outcome.duplicate, findings=outcome.findings, alerts=outcome.alerts
     )
@@ -66,14 +69,14 @@ async def bulk(
 ) -> BulkResponse:
     body = await _read_body(request, settings)
     try:
-        items, parse_errors = collector.parse_batch(
-            body, request.headers.get("content-type", ""), settings.max_batch_events
+        items, parse_errors = await run_in_threadpool(
+            collector.parse_batch, body, request.headers.get("content-type", ""), settings.max_batch_events
         )
     except collector.PayloadTooLarge as exc:
         raise HTTPException(413, str(exc)) from None
     except collector.MalformedPayload as exc:
         raise HTTPException(400, str(exc)) from None
-    outcome = pipeline.ingest_many(items)
+    outcome = await run_in_threadpool(pipeline.ingest_many, items)
     outcome.errors = sorted(parse_errors + outcome.errors, key=lambda e: e["line"])
     return BulkResponse(**outcome.as_dict())
 

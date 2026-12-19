@@ -41,18 +41,72 @@ os.environ.setdefault("CORS_ORIGINS", "")
 if os.environ.get("VERCEL_PROJECT_PRODUCTION_URL"):
     os.environ.setdefault("CONSOLE_URL", f"https://{os.environ['VERCEL_PROJECT_PRODUCTION_URL']}")
 
-# The deployed bundle is read-only, so quarantine works on a /tmp copy of the sample workspace.
-if not _WORKSPACE.exists():
-    shutil.copytree(ROOT / "sample-workspace", _WORKSPACE, ignore=shutil.ignore_patterns(".quarantine"))
+# Environment values that must never appear in the public startup-error message.
+_PRIVATE_ENV = ("AGENTSENTINEL_API_KEY", "WEBHOOK_SECRET", "FINGERPRINT_SALT", "DATABASE_URL", "WEBHOOK_URL")
 
-from app.config import get_settings  # noqa: E402
-from app.main import create_app, startup  # noqa: E402
-from _proxy import ConsoleKeyProxy  # noqa: E402
 
-_settings = get_settings()
-if os.environ.get("VERCEL") and _settings.api_key in ("", "change-me"):
-    raise RuntimeError("Set AGENTSENTINEL_API_KEY in the Vercel project settings before deploying.")
+def _build():
+    # The deployed bundle is read-only, so quarantine works on a /tmp copy of the sample workspace.
+    if not _WORKSPACE.exists():
+        shutil.copytree(ROOT / "sample-workspace", _WORKSPACE, ignore=shutil.ignore_patterns(".quarantine"))
 
-startup()
-app = create_app()
-app.add_middleware(ConsoleKeyProxy, api_key=_settings.api_key)
+    from app.config import get_settings
+    from app.main import create_app, startup
+    from _proxy import ConsoleKeyProxy
+
+    settings = get_settings()
+    if os.environ.get("VERCEL") and settings.api_key in ("", "change-me"):
+        raise RuntimeError("Set AGENTSENTINEL_API_KEY in the Vercel project settings, then redeploy.")
+
+    startup()
+    application = create_app()
+    application.add_middleware(ConsoleKeyProxy, api_key=settings.api_key)
+    return application
+
+
+def _startup_error(exc: BaseException) -> str:
+    """One line naming why startup failed. It is served publicly, so it never carries input values or secrets."""
+    errors = getattr(exc, "errors", None)
+    if callable(errors):  # pydantic ValidationError: field names and messages only, never the input
+        try:
+            detail = "; ".join(
+                f"{'.'.join(str(part) for part in e['loc'])}: {e['msg']}"
+                for e in errors(include_input=False, include_url=False)
+            )
+        except Exception:
+            detail = "invalid settings"
+    else:
+        detail = str(exc)
+    for name in _PRIVATE_ENV:
+        value = os.environ.get(name, "")
+        if len(value) >= 4:
+            detail = detail.replace(value, f"<{name}>")
+    return f"{type(exc).__name__}: {detail}"[:500]
+
+
+def _failed_app(message: str):
+    """Answers every request with 503 and the startup error, so a broken deployment explains itself."""
+    import json
+
+    body = json.dumps({"status": "error", "error": "startup_failed", "detail": message}).encode()
+
+    async def failed(scope, receive, send):
+        if scope["type"] != "http":
+            return
+        await send({
+            "type": "http.response.start",
+            "status": 503,
+            "headers": [(b"content-type", b"application/json"), (b"cache-control", b"no-store")],
+        })
+        await send({"type": "http.response.body", "body": body})
+
+    return failed
+
+
+try:
+    app = _build()
+except Exception as exc:  # pragma: no cover - only a broken deployment gets here
+    import traceback
+
+    traceback.print_exc()  # full traceback in the Vercel runtime logs
+    app = _failed_app(_startup_error(exc))

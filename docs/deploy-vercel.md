@@ -34,6 +34,8 @@ Routing, from `vercel.json`:
 
 3. Deploy, then open `https://<your-project>.vercel.app`. The first request after a quiet period takes a few seconds, because the function seeds the demo; about 5 s in a local test.
 
+If the console says it cannot reach the API, open `/api/v1/health`. When the function failed to start, it answers 503 with a one-line reason, such as a missing `AGENTSENTINEL_API_KEY`; that line never includes setting values or secrets. The full traceback is in the deployment's runtime logs. Changing an environment variable needs a redeploy before it takes effect.
+
 The Vercel CLI does the same job: run `vercel` from the repository root, then `vercel --prod`.
 
 Do not set `ENV=production` for the hosted demo. Production mode turns off the demo seed and the **Replay demo** button, and the console would open empty.

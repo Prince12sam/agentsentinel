@@ -1,0 +1,9 @@
+# Python dependencies for the Vercel function (api/index.py). Vercel installs them from the repository root.
+# Pinned to match backend/requirements.txt, which Docker and local development use; keep the two in sync.
+fastapi==0.168.3
+starlette==1.11.1
+sqlalchemy==2.0.36
+pydantic==2.10.3
+pydantic-settings==2.6.1
+httpx==0.28.1
+pyyaml==6.0.5

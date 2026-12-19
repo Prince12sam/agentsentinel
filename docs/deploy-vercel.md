@@ -7,6 +7,7 @@ This deploys the console and API as one Vercel project, so reviewers can open th
 | Docker Compose | Vercel |
 | --- | --- |
 | `frontend` container: nginx serves `frontend/dist` | Static files from `frontend/dist`, built by Vercel |
+| `backend/requirements.txt` installs the Python packages | The root [`requirements.txt`](../requirements.txt), which Vercel reads; same pins |
 | `backend` container: uvicorn runs `app.main:app` | One Python function, [`api/index.py`](../api/index.py), wrapping the same app; request handling in [`api/_proxy.py`](../api/_proxy.py) |
 | nginx adds the API key to the console's write calls | `ConsoleKeyProxy` in `api/index.py` applies the same rule |
 | nginx limits `/mock/webhook/received` to GET | Same rule in `ConsoleKeyProxy`; `/mock/webhook` is not reachable from outside |

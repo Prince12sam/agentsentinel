@@ -18,6 +18,7 @@ Vercel builds the React console as static files and rewrites /api/*, /docs, /ope
 from __future__ import annotations
 
 import os
+import secrets
 import shutil
 import sys
 import tempfile
@@ -46,6 +47,13 @@ _PRIVATE_ENV = ("AGENTSENTINEL_API_KEY", "WEBHOOK_SECRET", "FINGERPRINT_SALT", "
 
 
 def _build():
+    # Without a configured key, each instance makes its own random one rather than use the public default.
+    # The console still works (ConsoleKeyProxy adds this instance's key); outside clients cannot write
+    # until AGENTSENTINEL_API_KEY is set in the Vercel project.
+    if os.environ.get("VERCEL") and os.environ.get("AGENTSENTINEL_API_KEY", "") in ("", "change-me"):
+        os.environ["AGENTSENTINEL_API_KEY"] = secrets.token_urlsafe(32)
+        print("AGENTSENTINEL_API_KEY is not set: using a random per-instance key; only the console can write.")
+
     # The deployed bundle is read-only, so quarantine works on a /tmp copy of the sample workspace.
     if not _WORKSPACE.exists():
         shutil.copytree(ROOT / "sample-workspace", _WORKSPACE, ignore=shutil.ignore_patterns(".quarantine"))
@@ -55,8 +63,6 @@ def _build():
     from _proxy import ConsoleKeyProxy
 
     settings = get_settings()
-    if os.environ.get("VERCEL") and settings.api_key in ("", "change-me"):
-        raise RuntimeError("Set AGENTSENTINEL_API_KEY in the Vercel project settings, then redeploy.")
 
     startup()
     application = create_app()

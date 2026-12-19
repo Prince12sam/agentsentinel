@@ -101,7 +101,7 @@ Run the backend and the frontend in two terminals, from the repository root.
    # Activate it. Windows PowerShell: .venv\Scripts\Activate.ps1 · Git Bash: source .venv/Scripts/activate · macOS/Linux: source .venv/bin/activate
    pip install -r requirements.txt
    cp ../.env.example .env         # Windows PowerShell: Copy-Item ..\.env.example .env
-   pytest                          # optional: 325 tests, about 35 s
+   pytest                          # optional: 326 tests, about 35 s
    uvicorn app.main:app --reload
    ```
 
@@ -120,7 +120,7 @@ Run the backend and the frontend in two terminals, from the repository root.
 ### Option C: Vercel (public demo)
 
 1. In Vercel, choose **Add New → Project** and import `Prince12sam/agentsentinel`, keeping the repository root as the root directory. `vercel.json` configures the build.
-2. Under **Settings → Environment Variables**, set `AGENTSENTINEL_API_KEY` to a long random value (for example `openssl rand -hex 32`). The deployment refuses to start with the default key.
+2. Optional but recommended: under **Settings → Environment Variables**, set `AGENTSENTINEL_API_KEY` to a long random value (for example `openssl rand -hex 32`). Without it, each instance makes its own random key, so the console works but outside clients such as `curl` cannot write.
 3. Deploy and open the URL. The console shows a banner saying the demo is shared and temporary.
 
 The full guide, including the limits of the hosted demo, is [docs/deploy-vercel.md](docs/deploy-vercel.md).
@@ -173,7 +173,7 @@ The full guide, including the limits of the hosted demo, is [docs/deploy-vercel.
 | Response | **Policy:** a matrix per severity, editable in Settings. **Quarantine:** sets a flag. It copies files only from inside `sample-workspace/`, never deletes, and rejects `..`, absolute paths and symlinks. **Webhook:** HMAC-signed, to a local mock, with 3 attempts and back-off. **Analyst controls:** review queue, optional approval for quarantine, manual run, retry and approve. Idempotency key: `sha256(alert_id \| action \| severity)` |
 | SOC console | Dashboard; alert feed with filters, bulk actions and CSV; alert detail; hunting with query language, facets, histogram and saved hunts; rules; agents with risk and a simulated suspend / resume; investigations with cases, playbook tasks and notes; reports; settings |
 | Audit | Append-only and hash-chained (`sha256(prev_hash ‖ entry)`). The chain is verified by `GET /api/v1/audit` and the result is shown in the console |
-| Tests | 325 backend tests (`pytest`): per-rule unit tests (positive and negative), redaction, hostile-input timing, quarantine sandbox, webhook signing and failure, API integration, and scenario replays. The replays check the expected alerts per dataset, zero alerts for benign data, and that a second replay adds nothing |
+| Tests | 326 backend tests (`pytest`): per-rule unit tests (positive and negative), redaction, hostile-input timing, quarantine sandbox, webhook signing and failure, API integration, and scenario replays. The replays check the expected alerts per dataset, zero alerts for benign data, and that a second replay adds nothing |
 
 ## Security notes
 

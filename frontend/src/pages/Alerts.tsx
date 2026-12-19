@@ -145,8 +145,8 @@ export default function Alerts() {
       } while (cursor && rows.length < 5000);
       downloadCsv(
         `agentsentinel-alerts-${new Date().toISOString().slice(0, 10)}.csv`,
-        ["alert_id", "rule_id", "severity", "status", "disposition", "title", "category", "agent_id", "repository", "session_id", "risk_score", "confidence", "assignee", "mitre", "created_at"],
-        rows.map((a) => [a.alert_id, a.rule_id, a.severity, a.status, a.disposition, a.title, a.threat_category, a.agent_id, a.repository, a.session_id, a.risk_score, a.confidence, a.assignee, a.mitre_mapping.map((m) => m.technique_id).join(" "), a.created_at]),
+        ["alert_id", "rule_id", "severity", "status", "disposition", "title", "category", "agent_id", "repository", "session_id", "risk_score", "confidence", "assignee", "mitre", "evidence_snippet", "recommended_action", "created_at"],
+        rows.map((a) => [a.alert_id, a.rule_id, a.severity, a.status, a.disposition, a.title, a.threat_category, a.agent_id, a.repository, a.session_id, a.risk_score, a.confidence, a.assignee, a.mitre_mapping.map((m) => m.technique_id).join(" "), a.evidence_snippet?.text ?? "", a.recommended_action, a.created_at]),
       );
     } finally {
       setExporting(false);

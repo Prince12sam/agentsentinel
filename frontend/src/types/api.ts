@@ -80,6 +80,14 @@ export interface EvidenceItem {
   summary: string;
   event_id: string;
   mitre?: string[];
+  /** Verbatim excerpt of the event, redacted at ingestion. */
+  snippet?: string;
+}
+
+export interface EvidenceSnippet {
+  event_id: string | null;
+  signal: string | null;
+  text: string;
 }
 
 export interface AlertFull extends Alert {
@@ -87,6 +95,7 @@ export interface AlertFull extends Alert {
   disposition: Disposition | null;
   user_id: string | null;
   evidence: EvidenceItem[];
+  evidence_snippet: EvidenceSnippet | null;
   related_alert_ids: string[];
   recommended_action: string | null;
   occurrences: number;

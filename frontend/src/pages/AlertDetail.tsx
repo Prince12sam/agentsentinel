@@ -228,6 +228,25 @@ function WhyFired({ a, onEvent }: { a: Detail; onEvent: (id: string) => void }) 
       <p className="mb-2 text-caption text-text-muted">
         Confidence = base {BASE_CONFIDENCE} + signal weights − mitigations, clamped to 0–100. Each distinct signal counts once, at its strongest weight.
       </p>
+      {a.evidence_snippet && (
+        <div className="mb-3 rounded-card border border-border-subtle bg-bg-raised">
+          <div className="flex items-center justify-between border-b border-border-subtle px-3 py-1.5 text-caption text-text-muted">
+            <span>
+              Evidence snippet · <span className="font-mono text-accent-teal">{a.evidence_snippet.signal}</span>
+            </span>
+            <span className="flex items-center gap-3">
+              <span>verbatim, secrets redacted at ingestion</span>
+              {a.evidence_snippet.event_id && (
+                <button type="button" onClick={() => onEvent(a.evidence_snippet!.event_id!)} className="font-mono text-mono text-text-secondary hover:text-accent-teal">
+                  {a.evidence_snippet.event_id}
+                </button>
+              )}
+              <CopyButton text={a.evidence_snippet.text} label="Copy evidence snippet" />
+            </span>
+          </div>
+          <pre className="max-h-40 overflow-auto whitespace-pre-wrap break-all px-3 py-2 font-mono text-mono text-text-primary">{a.evidence_snippet.text}</pre>
+        </div>
+      )}
       <table className="w-full table-fixed text-left text-body">
         <thead className="text-caption uppercase tracking-wide text-text-muted">
           <tr className="[&>th]:py-1.5 [&>th]:font-normal">
@@ -244,7 +263,7 @@ function WhyFired({ a, onEvent }: { a: Detail; onEvent: (id: string) => void }) 
           {rows.map((r) => (
             <tr key={r.signal}>
               <td className={`truncate font-mono text-mono ${r.weight < 0 ? "text-accent-green" : "text-accent-teal"}`}>{r.signal}</td>
-              <td className="truncate text-text-primary" title={r.summary}>{r.summary}{r.count > 1 && <span className="text-text-muted"> · ×{r.count}</span>}</td>
+              <td className="truncate text-text-primary" title={r.snippet ? `${r.summary}\n\n${r.snippet}` : r.summary}>{r.summary}{r.count > 1 && <span className="text-text-muted"> · ×{r.count}</span>}</td>
               <td>
                 <button type="button" onClick={() => onEvent(r.event_id)} className="font-mono text-mono text-text-secondary hover:text-accent-teal">{r.event_id}</button>
               </td>

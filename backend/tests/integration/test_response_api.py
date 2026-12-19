@@ -76,7 +76,7 @@ def test_webhook_payload_is_signed_and_has_no_evidence(replayed):
     assert items and all(i["signature_valid"] for i in items)
     payload = items[0]["payload"]
     assert {"alert_id", "rule_id", "severity", "url", "sent_at"} <= set(payload)
-    assert "evidence" not in payload and payload["url"].startswith("http://localhost:5173/alerts/")
+    assert "evidence" not in payload and "evidence_snippet" not in payload and payload["url"].startswith("http://localhost:5173/alerts/")
 
 
 def test_mock_endpoint_rejects_bad_signature(client):

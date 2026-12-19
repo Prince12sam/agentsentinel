@@ -14,7 +14,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.detection import mitre as mitre_catalogue
-from app.detection import scoring
+from app.detection import scoring, snippet
 from app.detection.base import EventView, RuleResult
 from app.detection.context import SessionContext
 from app.detection.rules import RULES
@@ -100,7 +100,7 @@ class DetectionEngine:
             select(Alert).where(Alert.dedup_key == key, Alert.status != AlertStatus.RESOLVED)
         )
         base = result.escalate_to or rule.default_severity
-        new_evidence = [s.as_dict() for s in result.signals]
+        new_evidence = self._with_snippets(view, [s.as_dict() for s in result.signals])
         signal_mitre = [m for s in result.signals for m in s.mitre]
         repo_crit = view.enrichment.get("repo_criticality", "standard")
 
@@ -168,6 +168,17 @@ class DetectionEngine:
             out["responses"] = self.responder.on_alert(alert, trigger=f"alert.{action}", result=view.data.get("result"))
             out["status"] = alert.status
         return out
+
+    def _with_snippets(self, view: EventView, evidence: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """Attach a raw (already redacted) excerpt of each signal's event to its evidence entry."""
+        wanted = {e["event_id"] for e in evidence if e.get("event_id")} - {view.id}
+        events = {view.id: view.data}
+        if wanted:
+            events.update(self.db.execute(select(Event.event_id, Event.normalized).where(Event.event_id.in_(wanted))).all())
+        for e in evidence:
+            if (data := events.get(e.get("event_id"))) is not None:
+                e["snippet"] = snippet.excerpt(data)
+        return evidence
 
     def _link_events(self, alert: Alert, event_ids: list[str]) -> None:
         existing = set(self.db.scalars(select(AlertEvent.event_id).where(AlertEvent.alert_id == alert.alert_id)))

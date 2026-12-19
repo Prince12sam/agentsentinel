@@ -9,6 +9,16 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from app.detection.snippet import strongest
+
+
+class EvidenceSnippet(BaseModel):
+    """Verbatim (redacted) excerpt of the event behind the strongest signal."""
+
+    event_id: str | None
+    signal: str | None
+    text: str
+
 
 class AlertOut(BaseModel):
     alert_id: str
@@ -27,6 +37,7 @@ class AlertOut(BaseModel):
     repository: str | None
     session_id: str | None
     evidence: list[dict[str, Any]]
+    evidence_snippet: EvidenceSnippet | None
     related_alert_ids: list[str]
     recommended_action: str | None
     occurrences: int
@@ -43,7 +54,7 @@ class AlertOut(BaseModel):
             threat_category=a.category, severity=a.severity, confidence=a.confidence, risk_score=a.risk_score,
             status=a.status, disposition=a.disposition, mitre_mapping=a.mitre or [], agent_id=a.agent_id,
             user_id=a.user_id, repository=a.repository, session_id=a.session_id, evidence=a.evidence or [],
-            related_alert_ids=a.related_alert_ids or [], recommended_action=a.recommended_action,
+            evidence_snippet=strongest(a.evidence or []), related_alert_ids=a.related_alert_ids or [], recommended_action=a.recommended_action,
             occurrences=a.occurrences or 1, assignee=a.assignee, first_event_at=a.first_event_at,
             last_event_at=a.last_event_at, created_at=a.created_at, updated_at=a.updated_at,
         )

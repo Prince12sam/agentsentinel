@@ -26,6 +26,7 @@
 | --- | --- |
 | **Visibility** | Ingests every agent action into one normalized event schema: prompts, file reads and writes, shell commands, Git operations, dependency installs, API and network calls. Secrets are redacted at ingestion; only HMAC fingerprints are kept |
 | **Detection** | Six rules (AS-001 … AS-006) built from weighted signals, allowlists, instruction source and session sequences. For example: read `.env`, then POST the same secret to a paste site. Confidence and risk are scored with a documented model. The benign dataset produces zero alerts |
+| **Structured alerts** | Each alert records: threat category; MITRE ATT&CK / ATLAS tactic and technique; severity, confidence and risk; a **raw evidence snippet**, which is the verbatim, redacted excerpt of the triggering event; the signals behind it; and a recommended immediate action |
 | **Response** | A policy engine runs idempotent actions on every new or escalated alert. Critical alerts get a quarantine flag, a signed SOC webhook and an audit entry, then are **contained automatically**. Every system and analyst action goes into a hash-chained audit trail |
 | **Operations** | Alert feed and investigation view, threat hunting with a query language, rule management, agent inventory, cases with playbooks, and SOC metrics: MTTD, MTTA, MTTR, SLA and false-positive rate per rule. A Settings screen audits every change |
 
@@ -86,7 +87,7 @@ docker compose up --build
 | Response | **Policy:** a matrix per severity, editable in Settings. **Quarantine:** sets a flag. It copies files only from inside `sample-workspace/`, never deletes, and rejects `..`, absolute paths and symlinks. **Webhook:** HMAC-signed, to a local mock, with 3 attempts and back-off. **Analyst controls:** review queue, optional approval for quarantine, manual run, retry and approve. Idempotency key: `sha256(alert_id \| action \| severity)` |
 | SOC console | Dashboard; alert feed with filters, bulk actions and CSV; alert detail; hunting with query language, facets, histogram and saved hunts; rules; agents with risk and a simulated suspend / resume; investigations with cases, playbook tasks and notes; reports; settings |
 | Audit | Append-only and hash-chained (`sha256(prev_hash ‖ entry)`). The chain is verified by `GET /api/v1/audit` and the result is shown in the console |
-| Tests | 268 backend tests (`pytest`): per-rule unit tests (positive and negative), redaction, quarantine sandbox, webhook signing and failure, API integration, and scenario replays. The replays check the expected alerts per dataset, zero alerts for benign data, and that a second replay adds nothing |
+| Tests | 272 backend tests (`pytest`): per-rule unit tests (positive and negative), redaction, quarantine sandbox, webhook signing and failure, API integration, and scenario replays. The replays check the expected alerts per dataset, zero alerts for benign data, and that a second replay adds nothing |
 
 ## Security notes
 

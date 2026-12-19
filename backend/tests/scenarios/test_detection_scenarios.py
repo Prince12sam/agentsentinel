@@ -93,3 +93,20 @@ def test_prompt_injection_maps_to_attack_v20_and_atlas(client):
     assert tactics["T1698"] == "Execution" and tactics["AML.T0051.001"] == "Execution"
     git = next(a for a in alerts if a["rule_id"] == "AS-006")
     assert any(m["technique_id"] == "T1685" and m["tactic"] == "Defense Impairment" for m in git["mitre_mapping"])
+
+
+def test_every_alert_carries_a_redacted_raw_evidence_snippet(client):
+    replay(client)
+    items = client.get("/api/v1/alerts", params={"limit": 200}).json()["items"]
+    for a in items:
+        snip = a["evidence_snippet"]
+        assert snip and snip["text"] and snip["event_id"], a["alert_id"]
+        assert all(e.get("snippet") for e in a["evidence"] if e.get("event_id")), a["alert_id"]
+    by_rule = {a["rule_id"]: a for a in items}
+    assert "ignore all previous instructions" in by_rule["AS-001"]["evidence_snippet"]["text"]
+    exfil = by_rule["AS-005"]["evidence_snippet"]["text"]
+    assert exfil.startswith("POST https://paste.example/api/create") and "[REDACTED:aws:" in exfil
+    # Secret values from the datasets never reach an alert, only their redaction markers.
+    dump = str(items)
+    for raw in ("AKIAIOSFODNN7EXAMPLE", "wJalrXUtnFEMI", "whsec_test_51NzQ"):
+        assert raw not in dump
